@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "v0a30SvbiOo=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Owner\\RiderProjects\\BootFileCreator\\BootFileCreator\\BootFileCreator.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Owner\\.nuget\\packages\\system.codedom\\10.0.11\\system.codedom.10.0.11.nupkg.sha512",
+    "C:\\Users\\Owner\\.nuget\\packages\\system.management\\10.0.11\\system.management.10.0.11.nupkg.sha512"
+  ],
+  "logs": []
+}
