@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BootFileCreator")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b9c5419f75b9c49c718c6d914e1ddb01c2220ae9")]
 [assembly: System.Reflection.AssemblyProductAttribute("BootFileCreator")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BootFileCreator")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

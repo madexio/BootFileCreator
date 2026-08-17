@@ -6,23 +6,43 @@ internal abstract class Program
 {
     private static void Main()
     {
-        ManagementObjectCollection? disks = null;
         try
         {
-            var diskScope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
-            var diskQuery = new ObjectQuery("SELECT * FROM MSFT_DISK WHERE IsSystem = TRUE");
-            using var diskSearcher = new ManagementObjectSearcher(diskScope, diskQuery);
-            disks = diskSearcher.Get();
+            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
+            var diskQuery = new ObjectQuery("SELECT * FROM MSFT_DISK");
+            using var diskSearcher = new ManagementObjectSearcher(scope, diskQuery);
+            var disks = diskSearcher.Get();
+            
+            if (disks == null) return;
+        
+            var item = ShowMenu(disks);
+            if (item == null) return;
+        
+            Console.WriteLine($"Selected {item["Number"]}");
+            
+            disks.Dispose();
         }
         catch (Exception e)
         {
             Console.WriteLine(e.Message);
         }
-
-        var item = ShowMenu(disks);
-        if (item != null) Console.WriteLine($"Selected {item["Number"]}");
+        
+        
     }
 
+    private static string GetPartitionInformation(ManagementObjectCollection items)
+    {
+        var output = "";
+        foreach (var item in items)
+        {
+            output += $"{item["PartitionNumber"]} | " +
+                       $"{item["DriveLetter"]} | " +
+                       $"System: {item["IsSystem"]} | " +
+                       $"Boot: {item["IsBoot"]} \n";
+        }
+        return output;
+    }
+    
     private static string GetDiskInformation(ManagementBaseObject disk)
     {
         var type = (ushort)disk["PartitionStyle"] switch
@@ -37,10 +57,9 @@ internal abstract class Program
                $"Partition Style: {type}";
     }
 
-    private static ManagementBaseObject? ShowMenu(ManagementObjectCollection? options)
+    private static ManagementBaseObject? ShowMenu(ManagementObjectCollection options)
     {
         
-        if (options == null) return null;
         var currentSelection = 0;
         
         ManagementBaseObject? currentDisk = null;
@@ -70,6 +89,14 @@ internal abstract class Program
 
                 output += GetDiskInformation(option);
                 Console.WriteLine(output);
+                
+                var partitionQuery = new ObjectQuery($"SELECT * FROM MSFT_Partition WHERE DiskNumber = {item["Number"]}");
+                using var partitionSearcher = new ManagementObjectSearcher(scope, partitionQuery);
+                var partitions = partitionSearcher.Get();
+                if (partitions == null) break;
+
+                Console.WriteLine($"Disk {item["Number"]} contains the following partitions: ");
+                Console.WriteLine(GetPartitionInformation(partitions));
 
                 i++;
             }
@@ -78,14 +105,14 @@ internal abstract class Program
             var key = Console.ReadKey(true).Key;
             switch (key)
             {
-                case ConsoleKey.UpArrow:
+                case ConsoleKey.UpArrow or ConsoleKey.LeftArrow:
                 {
                     if (currentSelection != 0) currentSelection--;
                     Console.Clear();
                     
                     break;
                 }
-                case ConsoleKey.DownArrow:
+                case ConsoleKey.DownArrow or ConsoleKey.RightArrow:
                 {
                     if (currentSelection != options.Count - 1) currentSelection++;
                     Console.Clear();
