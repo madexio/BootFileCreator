@@ -8,41 +8,40 @@ internal abstract class Program
     {
         try
         {
-            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
-            var diskQuery = new ObjectQuery("SELECT * FROM MSFT_DISK");
-            using var diskSearcher = new ManagementObjectSearcher(scope, diskQuery);
-            var disks = diskSearcher.Get();
-            
+            var disks = Query(@"root\microsoft\windows\storage", "SELECT * FROM MSFT_DISK");
+
             if (disks == null) return;
-        
+
             var item = ShowMenu(disks);
             if (item == null) return;
-        
+
             Console.WriteLine($"Selected {item["Number"]}");
-            
+
             disks.Dispose();
         }
         catch (Exception e)
         {
             Console.WriteLine(e.Message);
         }
-        
-        
     }
 
-    private static string GetPartitionInformation(ManagementObjectCollection items)
+    private static string GetPartitionInformation(ManagementObjectCollection? items)
     {
-        var output = "";
+        if (items == null) return string.Empty;
+        var output = "\nDisk Partition Information\n";
+        output += $"{"Partition Number", -20} | " +
+                  $"{"Letter", -10} | " +
+                  $"{"System", -10} | " +
+                  $"{"Boot", -10} \n";
+        output += "---------------------------------------------------------\n";
         foreach (var item in items)
-        {
-            output += $"{item["PartitionNumber"]} | " +
-                       $"{item["DriveLetter"]} | " +
-                       $"System: {item["IsSystem"]} | " +
-                       $"Boot: {item["IsBoot"]} \n";
-        }
+            output += $"{item["PartitionNumber"], -20} | " +
+                      $"{(char.IsLetter((char) item["DriveLetter"])?item["DriveLetter"]:"None"), -10} | " +
+                      $"{item["IsSystem"], -10} | " +
+                      $"{item["IsBoot"], -10} \n";
         return output;
     }
-    
+
     private static string GetDiskInformation(ManagementBaseObject disk)
     {
         var type = (ushort)disk["PartitionStyle"] switch
@@ -59,9 +58,8 @@ internal abstract class Program
 
     private static ManagementBaseObject? ShowMenu(ManagementObjectCollection options)
     {
-        
         var currentSelection = 0;
-        
+
         ManagementBaseObject? currentDisk = null;
         Console.Clear();
         do
@@ -89,19 +87,17 @@ internal abstract class Program
 
                 output += GetDiskInformation(option);
                 Console.WriteLine(output);
-                
-                var partitionQuery = new ObjectQuery($"SELECT * FROM MSFT_Partition WHERE DiskNumber = {item["Number"]}");
-                using var partitionSearcher = new ManagementObjectSearcher(scope, partitionQuery);
-                var partitions = partitionSearcher.Get();
-                if (partitions == null) break;
-
-                Console.WriteLine($"Disk {item["Number"]} contains the following partitions: ");
-                Console.WriteLine(GetPartitionInformation(partitions));
+                Console.ResetColor();
 
                 i++;
             }
 
+            var partitions = Query(@"root\microsoft\windows\storage",
+                $"SELECT * FROM MSFT_Partition WHERE DiskNumber = {currentDisk?["Number"]}");
+            Console.WriteLine();
+            Console.WriteLine(GetPartitionInformation(partitions));
             Console.ResetColor();
+            
             var key = Console.ReadKey(true).Key;
             switch (key)
             {
@@ -109,7 +105,7 @@ internal abstract class Program
                 {
                     if (currentSelection != 0) currentSelection--;
                     Console.Clear();
-                    
+
                     break;
                 }
                 case ConsoleKey.DownArrow or ConsoleKey.RightArrow:
@@ -133,6 +129,13 @@ internal abstract class Program
                     break;
             }
         } while (true);
+    }
 
+    private static ManagementObjectCollection? Query(string newScope, string queryString)
+    {
+        var scope = new ManagementScope(newScope);
+        var q = new ObjectQuery(queryString);
+        using var objectSearcher = new ManagementObjectSearcher(scope, q);
+        return objectSearcher.Get();
     }
 }
